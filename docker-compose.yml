@@ -22,9 +22,15 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=0'  # Zero retention - pure agent mode
+      # Short local buffer for remote write. Do not use 0 here: Prometheus treats it as
+      # "not set" and keeps the default 15 days.
+      - '--storage.tsdb.retention.time=2d'
       - '--web.listen-address=0.0.0.0:9090'
       - '--web.enable-lifecycle'
+    volumes:
+      # Named volume: without it every recreated container gets a new anonymous volume
+      # and the old data stays on disk unused.
+      - prometheus-data:/prometheus
     depends_on:
       - cadvisor
       - node-exporter
@@ -132,6 +138,7 @@ services:
       - '--web.listen-address=0.0.0.0:9127'
 
 volumes:
+  prometheus-data:
   promtail-data:
 
 networks:

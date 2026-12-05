@@ -4,7 +4,7 @@ This repository provides a single GitOps-friendly stack for every edge host. The
 
 ## Core Components
 
-- **Prometheus Agent** – performs local scrapes, keeps zero retention, and remote-writes to the central Prometheus.
+- **Prometheus Agent** – performs local scrapes, keeps 2 days of local data in the named volume `prometheus-data`, and remote-writes to the central Prometheus.
 - **Promtail** – ships Docker container logs to the central Loki.
 - **cAdvisor** – exposes per-container CPU, memory, and I/O metrics.
 - **Node Exporter** – publishes host-level metrics (CPU, memory, disks, network, load).
@@ -164,4 +164,6 @@ services:
 
 - Leave the PgBouncer profile disabled (and env vars empty) if PgBouncer is not in use.
 - Historical Prometheus series with hexadecimal `nodename` values may persist until retention expires; use the admin API to delete them sooner if needed.
+- Local Prometheus data lives in the named volume `prometheus-data` with a retention of 2 days (`--storage.tsdb.retention.time=2d`). A value of `0` does not mean "keep nothing": Prometheus then falls back to its default of 15 days.
+- Hosts deployed before the named volume was introduced stored the data in an anonymous volume, and every recreation of the container left the previous one behind. After redeploying, list the leftovers with `docker volume ls -qf dangling=true`, check what each one holds, and remove the old Prometheus volumes with `docker volume rm <name>`.
 - Compose profiles make it straightforward to introduce further optional exporters (e.g. Redis) without creating another repository—add the service and guard it with a new profile.
